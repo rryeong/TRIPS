@@ -1,3 +1,4 @@
+#include "utils/compat_string.h"
 /**
  * Copyright (c) 2024 Darius Rückert and Linus Franke
  * Licensed under the MIT License.
@@ -181,7 +182,7 @@ torch::Tensor MyAdam::step(LossClosure closure)
             auto grad = p.grad();
             TORCH_CHECK(!grad.is_sparse(),
                         "Adam does not support sparse gradients" /*, please consider SparseAdam instead*/);
-            auto param_state = state_.find(c10::guts::to_string(p.unsafeGetTensorImpl()));
+            auto param_state = state_.find(compat_to_string(p.unsafeGetTensorImpl()));
             auto& options    = static_cast<MyAdamOptions&>(group.options());
 
             // State initialization
@@ -199,10 +200,10 @@ torch::Tensor MyAdam::step(LossClosure closure)
                 //     // Maintains max of all exp. moving avg. of sq. grad. values
                 //     state->max_exp_avg_sq(torch::zeros_like(p, MemoryFormat::Preserve));
                 // }
-                state_[c10::guts::to_string(p.unsafeGetTensorImpl())] = std::move(state);
+                state_[compat_to_string(p.unsafeGetTensorImpl())] = std::move(state);
             }
 
-            auto& state = static_cast<MyAdamParamState&>(*state_[c10::guts::to_string(p.unsafeGetTensorImpl())]);
+            auto& state = static_cast<MyAdamParamState&>(*state_[compat_to_string(p.unsafeGetTensorImpl())]);
             state.current_step(state.current_step() + 1);
 
             auto& first_moments  = state.first_moments();
@@ -351,10 +352,10 @@ void MyAdam::shrinkInternalState(int param_group_index, torch::Tensor indices_to
     {
         for (auto& p : group.params())
         {
-            auto param_state = state_.find(c10::guts::to_string(p.unsafeGetTensorImpl()));
+            auto param_state = state_.find(compat_to_string(p.unsafeGetTensorImpl()));
             // not created yet -> will we initialized later
             if (param_state == state_.end()) continue;
-            auto& state = static_cast<MyAdamParamState&>(*state_[c10::guts::to_string(p.unsafeGetTensorImpl())]);
+            auto& state = static_cast<MyAdamParamState&>(*state_[compat_to_string(p.unsafeGetTensorImpl())]);
             auto& first_moments  = state.first_moments();
             auto& second_moments = state.second_moments();
             auto& param_steps    = state.param_steps();
@@ -380,10 +381,10 @@ void MyAdam::appendToInternalState(int param_group_index, int new_size)
     {
         for (auto& p : group.params())
         {
-            auto param_state = state_.find(c10::guts::to_string(p.unsafeGetTensorImpl()));
+            auto param_state = state_.find(compat_to_string(p.unsafeGetTensorImpl()));
             // not created yet -> will we initialized later
             if (param_state == state_.end()) continue;
-            auto& state = static_cast<MyAdamParamState&>(*state_[c10::guts::to_string(p.unsafeGetTensorImpl())]);
+            auto& state = static_cast<MyAdamParamState&>(*state_[compat_to_string(p.unsafeGetTensorImpl())]);
             auto& first_moments  = state.first_moments();
             auto& second_moments = state.second_moments();
             auto& param_steps    = state.param_steps();
